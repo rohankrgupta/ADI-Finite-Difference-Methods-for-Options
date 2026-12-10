@@ -36,3 +36,14 @@ bench_inputs/
 # Personal work log: design notes, benchmark and profiling results (never committed)
 worklog/
 results/
+
+# LaTeX build files (the report is compiled on Overleaf; local builds go to report/build/)
+report/build/
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls

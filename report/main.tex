@@ -1,0 +1,118 @@
+% Final report, Math/CS 714, Fall 2026. Edited on Overleaf (main document: report/main.tex).
+% Builds the same from the repo root (Overleaf) and from report/ (local), see \graphicspath and \bibfile below.
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage{enumitem}
+\setlist{noitemsep,topsep=3pt}               % compact lists
+\setlength{\bibsep}{2pt}                     % compact bibliography
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}{report/figures/}}
+\IfFileExists{refs.bib}{\def\bibfile{refs}}{\def\bibfile{report/refs}}
+
+% Marks a section that is not written yet.
+\newcommand{\inprogress}[1]{\noindent\textcolor{gray}{\textit{In progress: #1}}\par}
+
+% Notation, as in the check-in report.
+\newcommand{\Smax}{S_{\max}}
+\newcommand{\Vmax}{V_{\max}}
+\newcommand{\Lop}{\mathcal{L}}
+
+\title{ADI Finite-Difference Methods for American Options\\under the Heston Model\\[6pt]
+  \large Final report --- Math/CS 714, Fall 2026}
+\author{Ganesh Arivoli \and Rohan Gupta}
+\date{December 15, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\inprogress{problem, method, accuracy against the published benchmark, CPU and GPU speed-ups.}
+\end{abstract}
+
+% ===========================================================================
+\section{Introduction}\label{sec:intro}
+% ===========================================================================
+\inprogress{goal, why the Heston PDE is hard, what we built (Python reference, C++ threads, CUDA), and the research questions.}
+
+% ===========================================================================
+\section{Background and prior work}\label{sec:background}
+% ===========================================================================
+\inprogress{Heston model \cite{heston1993}; ADI schemes \cite{craig1988,inthout2010}; Rannacher start-up \cite{rannacher1984};
+American options and operator splitting \cite{ikonen2009,haentjens2015}; tridiagonal solvers on GPUs \cite{zhang2010}.}
+
+% ===========================================================================
+\section{Problem}\label{sec:problem}
+% ===========================================================================
+\inprogress{the Heston PDE in $\tau = T - t$, the American put as a linear complementarity problem, the truncated domain
+$[0,\Smax]\times[0,\Vmax]$ and its four boundary conditions.}
+
+% ===========================================================================
+\section{Spatial discretization}\label{sec:space}
+% ===========================================================================
+\inprogress{non-uniform sinh grids with $K$ on a node, finite-difference weights, the 9-point mixed stencil, upwinding where the
+cell P\'eclet number exceeds 2, the splitting $A = A_0 + A_1 + A_2$.}
+
+% ===========================================================================
+\section{Time stepping}\label{sec:time}
+% ===========================================================================
+\inprogress{the Douglas, Craig--Sneyd, Modified Craig--Sneyd and Hundsdorfer--Verwer schemes; the Rannacher start-up;
+the Ikonen--Toivanen update for the early-exercise constraint.}
+
+% ===========================================================================
+\section{Validation}\label{sec:validation}
+% ===========================================================================
+\inprogress{European puts against the semi-analytic price \cite{albrecher2007,fang2008}; American puts against the published
+benchmark \cite{haentjens2015,ikonen2009,zvan1998}, with the error on two grids.}
+
+% ===========================================================================
+\section{Strong correlation (Q1)}\label{sec:q1}
+% ===========================================================================
+\inprogress{von Neumann stability thresholds against what the solver actually does, and time errors of the four schemes as
+$\rho \to -1$.}
+
+% ===========================================================================
+\section{Parallel CPU implementation}\label{sec:cpu}
+% ===========================================================================
+\inprogress{C++20 threads and barriers, how each pass is split, bit-for-bit agreement with the Python reference, speed-up
+against grid size and the L3 cache.}
+
+% ===========================================================================
+\section{GPU implementation}\label{sec:gpu}
+% ===========================================================================
+\inprogress{CUDA kernels, a thread per node and a thread per line, the two optimizations for the tridiagonal solves.}
+
+% ===========================================================================
+\section{Performance comparison}\label{sec:performance}
+% ===========================================================================
+\inprogress{time per step on the CPU and two GPUs across grid sizes, and where one GPU step spends its time.}
+
+% ===========================================================================
+\section{Conclusion}\label{sec:conclusion}
+% ===========================================================================
+\inprogress{what we found and what we would do next.}
+
+% ===========================================================================
+\section*{Use of AI tools}
+% ===========================================================================
+\inprogress{required by the course: which AI tools we used, for what, and how we checked their output.}
+
+% ===========================================================================
+\section*{Reproducibility}
+% ===========================================================================
+The code is at \url{https://github.com/rohankrgupta/ADI-Finite-Difference-Methods-for-Options}.
+\inprogress{the script that produces each figure and table.}
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{\bibfile}}
+
+\end{document}
