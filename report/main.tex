@@ -18,7 +18,26 @@
 \graphicspath{{figures/}{report/figures/}}
 \IfFileExists{refs.bib}{\def\bibfile{refs}}{\def\bibfile{report/refs}}
 
-% Marks a section that is not written yet.
+% Who writes what (agreed 2026-12-10, split as in the talk: Rohan slides 1-5, Ganesh slides 6-11).
+%   Abstract ............................... Ganesh
+%   1 Introduction ......................... Rohan and Ganesh (the only shared section)
+%   2 Problem .............................. Rohan
+%   3 Numerical method ..................... Rohan
+%   4 Validation ........................... Rohan
+%   5 Strong correlation (Q1) .............. Rohan, OPTIONAL: only if there is time, else drop it
+%   6 Parallel implementation, performance . Ganesh
+%   7 Conclusion and limitations ........... Ganesh
+%   Use of AI tools, Reproducibility ....... Ganesh
+%   Author contributions (CRediT) .......... Ganesh drafts, Rohan confirms his roles
+% Subsections only in sections 3 and 6; elsewhere paragraphs. Target: about 14 pages in total.
+% Delete each \todo line once its part is written.
+
+% A part that is not written yet: owner, page budget, what goes there.
+% The page budget (#2) is not printed for now; to show it, add \enspace\textit{[#2]} after TODO (#1).
+\newcommand{\todo}[3]{\par\noindent
+  \textcolor{gray}{\textbf{TODO (#1)}\enspace\textit{#3}}\par\smallskip}
+
+% Kept from the skeleton, in case it is used: marks a section that is not written yet.
 \newcommand{\inprogress}[1]{\noindent\textcolor{gray}{\textit{In progress: #1}}\par}
 
 % Notation, as in the check-in report.
@@ -35,81 +54,135 @@
 \maketitle
 
 \begin{abstract}
-\inprogress{problem, method, accuracy against the published benchmark, CPU and GPU speed-ups.}
+% TODO (Ganesh)
+\todo{Ganesh}{about 150 words}{the problem, ADI with four schemes, the early-exercise constraint by Ikonen--Toivanen,
+error below $10^{-3}$ against the published benchmark, and the speed-ups on CPU threads and two GPUs.}
 \end{abstract}
 
 % ===========================================================================
 \section{Introduction}\label{sec:intro}
 % ===========================================================================
-\inprogress{goal, why the Heston PDE is hard, what we built (Python reference, C++ threads, CUDA), and the research questions.}
+% TODO (Rohan, Ganesh): the only shared section.
+\todo{Rohan, Ganesh}{1.5 pages}{shared: Rohan writes the motivation and the numerical prior work, Ganesh the GPU prior
+work and the contributions.}
 
-% ===========================================================================
-\section{Background and prior work}\label{sec:background}
-% ===========================================================================
-\inprogress{Heston model \cite{heston1993}; ADI schemes \cite{craig1988,inthout2010}; Rannacher start-up \cite{rannacher1984};
-American options and operator splitting \cite{ikonen2009,haentjens2015}; tridiagonal solvers on GPUs \cite{zhang2010}.}
+\paragraph{Motivation.}
+% TODO (Rohan)
+\todo{Rohan}{}{why price an American put under Heston; a 2-D free-boundary PDE with a mixed derivative.}
+
+\paragraph{Prior work.}
+% TODO (Rohan, Ganesh)
+\todo{Rohan}{}{Heston model \cite{heston1993}; ADI schemes \cite{craig1988,inthout2010}; Rannacher start-up
+\cite{rannacher1984}; American options and operator splitting \cite{ikonen2009,haentjens2015}.}
+\todo{Ganesh}{}{tridiagonal solvers on GPUs \cite{zhang2010}: cyclic reduction, parallel cyclic reduction and the
+partition method.}
+
+\paragraph{Contributions.}
+% TODO (Ganesh)
+\todo{Ganesh}{}{a validated Python reference with four ADI schemes; a C++
+multithreaded port and a CUDA port, with two optimizations of the tridiagonal solves; the strong-correlation study
+only if \cref{sec:q1} is written.}
 
 % ===========================================================================
 \section{Problem}\label{sec:problem}
 % ===========================================================================
-\inprogress{the Heston PDE in $\tau = T - t$, the American put as a linear complementarity problem, the truncated domain
-$[0,\Smax]\times[0,\Vmax]$ and its four boundary conditions.}
+% TODO (Rohan)
+\todo{Rohan}{1 page}{the Heston dynamics and the pricing PDE in $\tau = T - t$, with the payoff as the initial
+condition; the American put as a linear complementarity problem and the early-exercise boundary; the domain
+$[0,\Smax]\times[0,\Vmax]$ with its four boundary conditions (table); the Feller condition.}
 
 % ===========================================================================
-\section{Spatial discretization}\label{sec:space}
+\section{Numerical method}\label{sec:method}
 % ===========================================================================
-\inprogress{non-uniform sinh grids with $K$ on a node, finite-difference weights, the 9-point mixed stencil, upwinding where the
-cell P\'eclet number exceeds 2, the splitting $A = A_0 + A_1 + A_2$.}
+% TODO (Rohan)
+\todo{Rohan}{3 pages}{}
 
-% ===========================================================================
-\section{Time stepping}\label{sec:time}
-% ===========================================================================
-\inprogress{the Douglas, Craig--Sneyd, Modified Craig--Sneyd and Hundsdorfer--Verwer schemes; the Rannacher start-up;
-the Ikonen--Toivanen update for the early-exercise constraint.}
+\subsection{Spatial discretization}
+% TODO (Rohan)
+\todo{Rohan}{}{sinh-stretched grids with $K$ on a node; three-point weights on a non-uniform grid; the 9-point mixed
+stencil; upwinding where the cell P\'eclet number exceeds 2; the split $A = A_0 + A_1 + A_2$ and the lemma that
+$I - cA_j$ is strictly diagonally dominant, so the Thomas algorithm is stable without pivoting.}
+
+\subsection{Time stepping}
+% TODO (Rohan)
+\todo{Rohan}{}{Douglas, Craig--Sneyd, Modified Craig--Sneyd and Hundsdorfer--Verwer (table of $\vartheta$, order in
+time, stencil applications and solves per step); the Rannacher start-up with two Douglas half-steps at
+$\vartheta = 1$.}
+
+\subsection{The American constraint}
+% TODO (Rohan)
+\todo{Rohan}{}{the Ikonen--Toivanen update after each step \cite{ikonen2009,haentjens2015}; the price read-off by a
+bicubic spline.}
 
 % ===========================================================================
 \section{Validation}\label{sec:validation}
 % ===========================================================================
-\inprogress{European puts against the semi-analytic price \cite{albrecher2007,fang2008}; American puts against the published
-benchmark \cite{haentjens2015,ikonen2009,zvan1998}, with the error on two grids.}
+% TODO (Rohan)
+\todo{Rohan}{1.5 pages}{European puts against Black--Scholes and the semi-analytic Heston price
+\cite{albrecher2007,fang2008}, with observed orders in space and time (table); American puts against 10 published prices
+\cite{haentjens2015,ikonen2009,zvan1998}, largest error on $51\times26$, $101\times51$ and $201\times101$
+(table), the two sources
+differing by up to $3\times10^{-4}$; $U \ge g$ and $\lambda(U - g) = 0$; figure of the price surface and the
+exercise boundary.}
 
 % ===========================================================================
 \section{Strong correlation (Q1)}\label{sec:q1}
 % ===========================================================================
-\inprogress{von Neumann stability thresholds against what the solver actually does, and time errors of the four schemes as
-$\rho \to -1$.}
+% TODO (Rohan, optional): only if there is time; otherwise delete this section and its mention in 1.
+\todo{Rohan, optional: only if there is time}{2 pages}{von Neumann stability thresholds of the four schemes as
+$\rho \to -1$; what the solver actually
+does, time errors against $\rho$ (figure); theory against the measured behaviour. No code for this in the repo yet.}
 
 % ===========================================================================
-\section{Parallel CPU implementation}\label{sec:cpu}
+\section{Parallel implementation and performance}\label{sec:parallel}
 % ===========================================================================
-\inprogress{C++20 threads and barriers, how each pass is split, bit-for-bit agreement with the Python reference, speed-up
-against grid size and the L3 cache.}
+% TODO (Ganesh)
+\todo{Ganesh}{3.5 pages}{opening paragraph: what can run in parallel. The passes of one step run in order; inside a
+pass, nodes or lines run in parallel; within a line the computation is sequential.}
+
+\subsection{CPU}
+% TODO (Ganesh)
+\todo{Ganesh}{}{C++20 threads, bands of columns or rows per pass, a barrier after each pass, bit-for-bit agreement
+with Python; speed-up against grid size and the L3 cache (figure); estimate of bytes per node, so memory-bound.}
+
+\subsection{GPU}
+% TODO (Ganesh)
+\todo{Ganesh}{}{CUDA, a kernel per pass, a thread per node or per line; fetch ahead; the partitioned Thomas solve
+(affine recurrences, a scan, $d_k = z_k + G_k d_{\mathrm{in}}$) and its agreement with Python to about $10^{-13}$.}
+
+\subsection{Results}
+% TODO (Ganesh)
+\todo{Ganesh}{}{time per step and speed-up over the CPU, 6 grids and 3 devices (figure); first GPU version against the
+optimized one (table); where one GPU step goes (figure); median over all schemes (table).}
 
 % ===========================================================================
-\section{GPU implementation}\label{sec:gpu}
+\section{Conclusion and limitations}\label{sec:conclusion}
 % ===========================================================================
-\inprogress{CUDA kernels, a thread per node and a thread per line, the two optimizations for the tridiagonal solves.}
-
-% ===========================================================================
-\section{Performance comparison}\label{sec:performance}
-% ===========================================================================
-\inprogress{time per step on the CPU and two GPUs across grid sizes, and where one GPU step spends its time.}
-
-% ===========================================================================
-\section{Conclusion}\label{sec:conclusion}
-% ===========================================================================
-\inprogress{what we found and what we would do next.}
+% TODO (Ganesh)
+\todo{Ganesh}{0.5 page}{what we found; limitations (FP64 on a GeForce card, no cuSPARSE comparison, setup time not
+timed, one desktop CPU, Douglas start-up for every scheme); next steps.}
 
 % ===========================================================================
 \section*{Use of AI tools}
 % ===========================================================================
-\inprogress{required by the course: which AI tools we used, for what, and how we checked their output.}
+% TODO (Ganesh)
+\todo{Ganesh}{0.3 page}{required by the course: which AI tools we used, for what, and how we checked their output.}
 
 % ===========================================================================
 \section*{Reproducibility}
 % ===========================================================================
+% TODO (Ganesh)
 The code is at \url{https://github.com/rohankrgupta/ADI-Finite-Difference-Methods-for-Options}.
-\inprogress{the script that produces each figure and table.}
+\todo{Ganesh}{0.3 page}{table of each figure and table with the script and data that produce it; how to re-run the
+benchmarks.}
+
+% ===========================================================================
+\section*{Author contributions}
+% ===========================================================================
+% TODO (Ganesh): required by the instructor (announcement of 2026-12-10); not counted in the page limit.
+\todo{Ganesh}{}{one paragraph in CRediT terms: each author in bold, then their roles (Conceptualization,
+Methodology, Software, Validation, Investigation, Visualization, Writing -- original draft, Writing -- review \&
+editing, \dots) with (lead), (equal) or (supporting). Rohan confirms his roles.}
 
 {\small
 \bibliographystyle{plainnat}
