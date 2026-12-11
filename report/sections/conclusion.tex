@@ -1,0 +1,31 @@
+% Section 7: conclusion and limitations. Owner: Ganesh. Included by main.tex.
+
+% ===========================================================================
+\section{Conclusion and limitations}\label{sec:conclusion}
+% ===========================================================================
+We priced American puts under the Heston model with four ADI schemes and the Ikonen--Toivanen update, in a Python
+reference and in two parallel ports.
+\todo{Ganesh}{}{one sentence on accuracy from \cref{sec:validation} once Rohan has written it; one on \cref{sec:q1}
+only if that section is written.}
+ADI is what makes the problem parallel: each time step becomes a few passes over independent nodes or lines, and only
+the tridiagonal solve along a line is sequential. On the CPU this parallelism pays off as long as the data fits in
+the L3 cache; beyond that, memory traffic sets the speed and more threads do not help. On the GPU the node passes
+fill the device, but with one thread per line the solves are short of threads and wait on memory. Fetching ahead and
+partitioning the Thomas solves address both problems without changing the results beyond rounding, and the final
+GPU port is $31.7\times$ (RTX 3070 Ti) and $71.2\times$ (A100) faster than the CPU on our largest grid, though no
+faster on the smallest.
+
+Our comparison has limits. It compares two ports, not a tuned CPU code with a tuned GPU code: the C++ port
+recomputes the Thomas factors in every solve, is compiled for generic x86-64 and ran on a single desktop CPU, so a
+tuned CPU code would likely narrow the gap, mostly on the small grids, where memory does not yet limit it. The RTX
+3070 Ti is a consumer GPU that runs double precision at 1/64 of its single-precision rate. We did not time the setup
+(uploading the operators and factoring the systems), which matters when a run has few steps; we did not compare our
+solves with the batched tridiagonal solvers of a library such as cuSPARSE; and we profiled a single problem, on one
+grid and one GPU. Finally, every scheme starts with two Douglas half-steps, in all three implementations; whether the
+corrected schemes need this start-up is left open.
+
+Three directions follow. On small grids, the fixed cost per kernel could be cut by capturing the time loop in a CUDA
+graph or by fusing passes, such as the Ikonen--Toivanen update into the last solve; alternatively, pricing many
+options at once would fill the GPU even on a small grid. On large grids, the solve along $s$ is now the largest
+kernel, which calls for a better memory layout for it and a comparison with library solvers. Last, timing the setup
+and choosing the start-up per scheme would complete the picture.
