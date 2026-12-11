@@ -64,26 +64,20 @@ error below $10^{-3}$ against the published benchmark, and the speed-ups on CPU 
 % ===========================================================================
 \section{Introduction}\label{sec:intro}
 % ===========================================================================
-% TODO (Rohan, Ganesh): the only shared section.
-\todo{Rohan, Ganesh}{1.5 pages}{shared: Rohan writes the motivation and the numerical prior work, Ganesh the GPU prior
-work and the contributions.}
+% TODO (Rohan, Ganesh): the only shared section. Ganesh's part (GPU prior work, contributions) is in
+% sections/intro_gpu.tex; Rohan writes the motivation and the numerical prior work here.
+\todo{Rohan}{1.5 pages}{shared: Rohan writes the motivation and the numerical prior work; Ganesh's GPU prior work and
+contributions are written.}
 
 \paragraph{Motivation.}
 % TODO (Rohan)
 \todo{Rohan}{}{why price an American put under Heston; a 2-D free-boundary PDE with a mixed derivative.}
 
 \paragraph{Prior work.}
-% TODO (Rohan, Ganesh)
+% TODO (Rohan)
 \todo{Rohan}{}{Heston model \cite{heston1993}; ADI schemes \cite{craig1988,inthout2010}; Rannacher start-up
 \cite{rannacher1984}; American options and operator splitting \cite{ikonen2009,haentjens2015}.}
-\todo{Ganesh}{}{tridiagonal solvers on GPUs \cite{zhang2010}: cyclic reduction, parallel cyclic reduction and the
-partition method.}
-
-\paragraph{Contributions.}
-% TODO (Ganesh)
-\todo{Ganesh}{}{a validated Python reference with four ADI schemes; a C++
-multithreaded port and a CUDA port, with two optimizations of the tridiagonal solves; the strong-correlation study
-only if \cref{sec:q1} is written.}
+\input{\reportdir sections/intro_gpu}
 
 % ===========================================================================
 \section{Problem}\label{sec:problem}

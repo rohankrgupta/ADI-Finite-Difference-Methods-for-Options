@@ -1,0 +1,30 @@
+% Introduction, Ganesh's part: GPU prior work (end of "Prior work") and the contributions. Included by main.tex.
+
+ADI leaves one sequential part: the Thomas algorithm solves a tridiagonal system of $n$ unknowns in $O(n)$
+operations, but each step needs the one before. Parallel alternatives trade extra work for fewer sequential steps.
+Cyclic reduction and parallel cyclic reduction (PCR) need $O(\log n)$ parallel steps, and \citet{zhang2010} compare
+them and their hybrids on GPUs; recursive doubling turns the recurrences into a parallel prefix computation
+\citep{stone1973}; and the partition method splits a system into blocks that are solved independently and then
+joined \citep{wang1981}. For the many independent systems that ADI produces in finance, \citet{laszlo2016} find that
+the Thomas algorithm, with one thread per system and a suitable memory access pattern, is limited by memory bandwidth
+and outperforms library solvers; for systems short enough to keep in registers, their Thomas--PCR hybrid, which
+gives each thread a section of a system and joins the sections with PCR within a warp, is about twice as fast again.
+Our partitioned solve (\cref{sec:gpu}) also gives each thread a chunk of a line, but joins the chunks with a scan of
+affine maps, as in recursive doubling, using gains that depend only on the matrix and are computed once per
+factorization. We use it along $v$ whenever a line fits in shared memory, but along $s$ only when the lines are too
+few to fill the GPU, keeping one thread per line otherwise, in line with their finding.
+
+\paragraph{Contributions.}
+This report makes four contributions:
+\begin{itemize}
+  \item a Python reference implementation of four ADI schemes (Douglas, Craig--Sneyd, modified Craig--Sneyd and
+  Hundsdorfer--Verwer) with the Ikonen--Toivanen update for American puts, validated in \cref{sec:validation};
+  \item a multithreaded C++ port that reproduces the reference bit for bit, and an explanation of why its speedup
+  stops once the data no longer fits in the L3 cache (\cref{sec:cpu});
+  \item a CUDA port with two optimizations of the tridiagonal solves, fetching ahead and a partitioned Thomas solve,
+  which make it $31.7\times$ (RTX 3070 Ti) and $71.2\times$ (A100) faster than the CPU on our largest grid
+  (\cref{sec:gpu,sec:results});
+  \item benchmarks of the four schemes on six grids, for European and American puts, on three devices, with the data
+  and scripts that reproduce every figure and table (see Reproducibility).
+\end{itemize}
+\todo{Ganesh}{}{add the strong-correlation study as a fifth contribution only if \cref{sec:q1} is written.}
