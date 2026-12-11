@@ -1,0 +1,156 @@
+% Section 6: parallel implementation and performance. Owner: Ganesh. Included by main.tex.
+% Figures and the table come from report/make_figures.py; do not type their numbers by hand.
+
+% ===========================================================================
+\section{Parallel implementation and performance}\label{sec:parallel}
+% ===========================================================================
+Each time step of the schemes in \cref{sec:method} is a fixed sequence of passes over the grid. Some passes compute
+every node from its neighbours: the explicit stage, the correction stage of the corrected schemes (Craig--Sneyd,
+modified Craig--Sneyd and Hundsdorfer--Verwer) and, for an American option, the Ikonen--Toivanen update. The others
+solve one tridiagonal system per grid line, along $s$ (one system for each value of $v$) or along $v$ (one for each
+value of $s$). Douglas takes three passes per step and the corrected schemes six; an American option adds the update.
+Each pass needs the complete result of the one before, so the passes run in order with a synchronization between
+them, but inside a pass the work is independent: one task per node or one system per line. Only inside a line is it
+sequential, since each step of the Thomas algorithm needs the one before. This is what ADI provides: instead of one
+large system that couples every node, each time step becomes many small independent systems. Both parallel ports
+split every pass across their workers and synchronize between passes.
+
+We measure on three devices: an Intel Core i7-13700KF (8 performance and 8 efficiency cores, 24 hardware threads,
+30\,MiB of L3 cache) for the C++ port, and an NVIDIA GeForce RTX 3070 Ti (48 streaming multiprocessors, or SMs) and an
+NVIDIA A100 (108 SMs) for the CUDA port, all in double precision. The benchmark has 48 problems: the four schemes,
+European and American puts, and six grids from $101\times51$ to $3201\times1601$ nodes (along $s$ $\times$ along
+$v$), each with 50 time steps, the first split into two Rannacher half-steps. We report milliseconds per row of this
+51-row schedule, which we call the time per step, for the time loop only: setup and reading back the result are not
+timed. Each time is a median of repeated runs after a warm-up. \Cref{sec:cpu} describes the CPU port, \cref{sec:gpu}
+the GPU port and its two optimizations, and \cref{sec:results} the results.
+
+\subsection{CPU}\label{sec:cpu}
+The C++ port runs the time loop on a team of \texttt{std::jthread} workers, created once per run. Each worker owns a
+fixed block of lines along $v$, which it takes in the explicit stage, the solve along $v$ and the update, and a fixed
+block of lines along $s$ for the solve along $s$, so no line is split between workers. A \texttt{std::barrier} after
+each pass is the only synchronization. Each value is computed by exactly one worker, in the same order of operations
+as the Python reference, so the results agree with Python bit for bit at every thread count we tested.
+
+\Cref{fig:cpu-scaling} shows the speedup over one thread. It grows with the grid while the data fits in the L3
+cache, then falls sharply, and on the largest grids more than 8 threads gain nothing; pinning one thread per
+performance core helps most on the smallest grid. The turning point is where the data outgrows the cache: the port
+keeps 15 double-precision arrays per node (seven for the operators, six work arrays, the multiplier $\lambda$ and the
+payoff), 120 bytes per node, which is 9.2\,MiB at $401\times201$, well inside the 30\,MiB L3 cache, but 36.8\,MiB at
+$801\times401$. Beyond that, every pass streams its arrays from main memory, which all the cores share, so memory
+traffic and not the number of threads sets the speed. The other schemes and the European put show the same pattern.
+A GPU has far more threads and far more memory bandwidth; \cref{sec:gpu} shows what it takes to use them in the
+solves.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics{cpu_scaling}
+    \caption{C++ port, speedup over one thread. Right of the dotted line, its arrays (120 bytes per node) exceed the
+    30\,MiB L3 cache. Pinned: one thread per performance core.}
+    \label{fig:cpu-scaling}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics{gpu_time}
+    \caption{Time per step: the C++ port at its fastest thread setting, and the final CUDA port on the two GPUs.}
+    \label{fig:gpu-time}
+  \end{subfigure}
+  \caption{Douglas scheme, American put, double precision, time loop only; the CPU is the i7-13700KF.}
+  \label{fig:scaling}
+\end{figure}
+
+\subsection{GPU}\label{sec:gpu}
+The CUDA port runs each pass as one kernel, all on one stream, so the CPU only queues them: there are no copies and
+no waits inside the loop. At setup the port uploads the operators and factors the tridiagonal systems once, storing
+reciprocal pivots so that the solves never divide; the C++ port, by contrast, computes the factors inside every solve.
+The node passes use one thread per node, 1.28 million at $1601\times801$, enough to fill the GPU. The solves are the
+hard part. Our first version (v1) gave each line its own thread, the parallelism ADI provides directly, and this
+leaves most of the GPU idle: at $1601\times801$ the solves have 801 and 1,601 threads, while the RTX 3070 Ti can hold
+$48 \times 1{,}536 = 73{,}728$ at once. With so few threads, nothing hides the wait for memory: at each element of a
+sweep, the thread loads its coefficients and right-hand side from global memory and cannot go on until they arrive.
+We remove the wait first (optimization 1), then the shortage of threads (optimization 2).
+
+\paragraph{Optimization 1: fetch ahead.} The loads of a sweep do not depend on its results; only the arithmetic forms
+a chain. Each sweep therefore issues its loads eight elements ahead of its arithmetic, into two register buffers that
+take turns: while the thread computes with one buffer, the loads for the other are already on their way. All four
+sweeps, forward and back along $s$ and along $v$, use it. The arithmetic and its order are unchanged, so every result
+is bit-identical to v1. A depth of eight was the fastest that caused no register spills in any build.
+
+\paragraph{Optimization 2: partitioned Thomas.} To add threads, we cut each line into chunks, one thread per chunk.
+With the factors precomputed, the Thomas algorithm is two first-order linear recurrences, the forward sweep and the
+back substitution,
+\begin{equation}\label{eq:thomas}
+  d_k = (r_k - a_k d_{k-1})\,p_k, \qquad x_k = d_k - c^*_k\, x_{k+1},
+\end{equation}
+where $r_k$ is the right-hand side, $a_k$ the lower diagonal, $p_k$ the reciprocal pivots and $c^*_k$ the modified
+upper diagonal. A thread runs the forward sweep over its chunk starting from zero and obtains values $z_k$. Since each
+step is affine in the one before, the true values differ from these by a multiple of the chunk's incoming value
+$d_{\mathrm{in}}$:
+\begin{equation}\label{eq:partition}
+  d_k = z_k + G_k\, d_{\mathrm{in}}, \qquad G_k = \prod_{j=k_0}^{k} (-a_j p_j),
+\end{equation}
+where $k_0$ is the first index of the chunk. The gains $G_k$ depend only on the matrix, so they are computed once per
+factorization. Each chunk acts on its incoming value as an affine map, $d_{\mathrm{out}} = Z + M d_{\mathrm{in}}$, and
+these maps compose associatively, so a parallel scan over the chunks (shuffles within a warp, shared memory across
+warps) gives every chunk its incoming value; each thread then adds $G_k d_{\mathrm{in}}$ to its values. The back
+substitution is solved the same way, from the other end of the line.
+
+Along $v$, the operator $A_2$ does not depend on $s$, so every line except the boundary line at $s = 0$ has the same
+factors and gains; one block solves one line, held in shared memory, and the CUDA occupancy calculator chooses the
+number of warps per line. Along $s$, every line has its own factors, and the partitioned solve moves the same data as
+Thomas plus a scan, so we use it only when the lines are too few to give every SM a warp, that is, fewer than 32
+times the number of SMs. At $1601\times801$ on the RTX 3070 Ti, the two solves now run about 84,000 and 154,000
+threads, against 801 and 1,601 in v1.
+
+\paragraph{Correctness.} The partitioned solves agree with Thomas to rounding, about $10^{-15}$ per solve, but not bit
+for bit. With fused multiply-add and reciprocal pivots, the default build agrees with the Python reference to about
+$10^{-13}$; a build without them and with Thomas solves only (\texttt{ADI\_EXACT}) reproduces the Python outputs byte
+for byte. Every build passes all 50 fixture outputs of our 11 test cases. \Cref{sec:results} measures what each
+optimization buys.
+
+\subsection{Results}\label{sec:results}
+\Cref{fig:gpu-time} shows the time per step of both ports, and two trends stand out. On the smallest grids the GPUs
+are no faster than the CPU: their time hardly changes while the grid grows 16-fold, so a fixed cost of a few
+microseconds per kernel sets it, not the work. On larger grids the GPU time grows about in proportion to the number
+of nodes, while the CPU loses the speedup of its threads once its data leaves the cache, so the gap widens with the
+grid: on the largest grid the GPUs are $31.7\times$ (RTX 3070 Ti) and $71.2\times$ (A100) faster than the CPU
+(\cref{tab:speedups}). The A100 pulls further ahead as the grid grows: it is built for double precision and has
+high-bandwidth memory, while GeForce Ampere GPUs run double precision at 1/64 of their single-precision rate
+\citep{nvidia2020ga102}.
+
+\Cref{tab:speedups} separates the two optimizations, and the narrow range in each row shows that both help every
+scheme and both option types alike. Fetching ahead helps on every grid, since every Thomas sweep waits on memory.
+Partitioning adds the most on the middle grids, where the lines are still few compared with what the GPU can run. It
+adds the least on the smallest grid, where the fixed cost per kernel limits every version, and on the largest, where
+the lines alone come close to filling the GPU: on the RTX 3070 Ti, the 1,601 lines along $s$ there exceed
+$32 \times 48$, so by the rule of \cref{sec:gpu} that solve stays with Thomas.
+
+\Cref{fig:gpu-step} shows where one step of the final port goes on the RTX 3070 Ti; its four kernels add up to the
+time per step measured in the same run. The solves are still about half of the step, and the solve along $s$ is the
+largest kernel; unlike the lines along $v$, each line along $s$ has its own factors to read. The update's share
+matches the measured cost of the American constraint: on this GPU an American put takes 6 to 16\% longer per step
+than a European one, most for Douglas, whose step has the fewest other passes. On the CPU and the A100 the difference
+is less regular. \Cref{sec:conclusion} sums up these results and their limits.
+
+\begin{table}[t]
+  \centering
+  \caption{Speedups for each grid: the median over the 8 problems (4 schemes, European and American), with the range
+  in brackets. Opt 1 and final against the first GPU version (v1), and the C++ port at its fastest thread setting
+  against the final GPU version (CPU / final).}
+  \label{tab:speedups}
+  \vspace{4pt}  % a caption above a table needs the gap LaTeX leaves only below
+  \small
+  \input{\reportdir figures/table_speedups}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{gpu_step}
+  \caption{Where one GPU step goes: average time per kernel from Nsight Systems, Douglas scheme, American put,
+  $1601\times801$ grid, final CUDA port on the RTX 3070 Ti. The four kernels sum to 604\,\textmu s. IT:
+  Ikonen--Toivanen update.}
+  \label{fig:gpu-step}
+\end{figure}
+
+\FloatBarrier  % keep this section's figures and table before Section 7
