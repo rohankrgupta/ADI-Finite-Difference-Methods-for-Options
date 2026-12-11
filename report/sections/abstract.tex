@@ -1,0 +1,10 @@
+% Abstract. Owner: Ganesh. Included by main.tex inside the abstract environment.
+Pricing an American put under the Heston model means solving a two-dimensional PDE with a mixed derivative under an
+early-exercise constraint. We solve it with four alternating direction implicit (ADI) schemes, Douglas, Craig--Sneyd,
+modified Craig--Sneyd and Hundsdorfer--Verwer, and the Ikonen--Toivanen update, in a Python reference implementation.
+\todo{Ganesh}{}{one sentence on accuracy from \cref{sec:validation} once Rohan has written it.}
+ADI turns each time step into many independent tridiagonal solves, which we parallelize in two ports. A multithreaded
+C++ port reproduces the reference bit for bit but stops scaling once its data outgrows the L3 cache. In a CUDA port,
+one thread per line leaves the solves short of threads and waiting on memory; fetching ahead and a partitioned
+Thomas solve address both. On our largest grid the GPU port is $31.7\times$ (RTX 3070 Ti) and $71.2\times$ (A100)
+faster than the CPU; on the smallest it is no faster.
