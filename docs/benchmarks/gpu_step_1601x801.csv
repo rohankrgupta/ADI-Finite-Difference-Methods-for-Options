@@ -1,0 +1,9 @@
+# Where one GPU time step goes: Douglas, American put, 1601 x 801 grid, final (default) build of the CUDA port
+# on the RTX 3070 Ti. Average time per launch from Nsight Systems (cuda_gpu_kern_sum), 561 launches per kernel
+# (51 schedule rows x 11 runs: one warm-up and 10 timed), run on 2026-12-07. The four averages sum to 604 us;
+# adi_cuda --bench printed 0.607 ms per row in the same run.
+pass,avg_us
+explicit stage,212.46
+solve along s,221.58
+solve along v,93.47
+Ikonen-Toivanen update,76.65
