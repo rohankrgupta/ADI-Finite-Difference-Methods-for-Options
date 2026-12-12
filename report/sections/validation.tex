@@ -18,7 +18,7 @@ $T = 0.25$ and 10 steps, without the start-up the error in the second derivative
 \paragraph{Heston, European.} For the full model we take $K = 100$, $T = 1$, $r = 0.025$, $q = 0$, $\kappa = 1.5$,
 $\theta = 0.04$, $\xi = 0.3$ and strong correlation, $\rho = -0.9$. The reference is the semi-analytic price, computed
 from the characteristic function of the log price \citep{heston1993} in the form of \citet{albrecher2007}, which
-avoids a branch-cut error of the complex logarithm. The reference is accurate to about $10^{-9}$, and at $S_0 = K$,
+avoids a branch-cut error of the complex logarithm. It agrees with a published value of \citet{fang2008} to $2\times10^{-8}$. At $S_0 = K$,
 $v_0 = 0.04$ the price is 6.4259. The left half of \cref{tab:european} refines space and time together, with $N = m$
 steps. All four schemes converge at second order: the error falls by a factor of about 4 with each refinement, to
 between $1.3\times10^{-3}$ and $1.8\times10^{-3}$ on the $201\times101$ grid. Douglas is no exception here, because

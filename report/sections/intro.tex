@@ -1,0 +1,34 @@
+% Introduction, Rohan's part: the motivation and the numerical prior work. Included by main.tex, before
+% Ganesh's part (sections/intro_gpu.tex), which continues the prior work with the GPU solvers.
+
+\paragraph{Motivation.} An American put gives its holder the right to sell a stock at the strike price $K$ at any
+time up to maturity $T$. To price it, we need a model of how the stock price moves. The Black--Scholes model assumes
+a constant volatility, but the prices of traded options imply a volatility that varies with the strike and the
+maturity. Stochastic-volatility models, such as that of \citet{heston1993}, capture this by giving the variance a
+random process of its own, correlated with the price. Under the Heston model, the value of an option solves a PDE in
+two space variables, the stock price and the variance. For an American put this problem is hard in three ways:
+\begin{itemize}
+  \item early exercise makes it a free-boundary problem, and the exercise boundary is part of the solution;
+  \item the PDE has a mixed derivative, which couples the two directions;
+  \item there is no closed-form price, so a numerical method is needed.
+\end{itemize}
+An explicit method would need a time step of the order of the grid spacing squared, so an implicit method is
+needed. Alternating direction implicit (ADI) methods keep the stability of an implicit method, but each of their
+stages solves only one-dimensional tridiagonal systems. A time step then costs a number of operations linear in the
+number of grid points. These systems are also independent of one another, which makes ADI a natural fit for
+parallel hardware.
+
+\paragraph{Prior work.} \citet{heston1993} derived a semi-analytic price for European options from the
+characteristic function of the log price. \citet{albrecher2007} later gave a form of it that avoids a branch-cut error
+of the complex logarithm. For PDEs with a mixed derivative, the Douglas scheme treats that term explicitly and drops
+to first order in time. \citet{craig1988} added a correction stage that restores second order. In 't Hout and Foulon~\citep{inthout2010}
+compared four ADI schemes on the Heston PDE with non-uniform grids: Douglas, Craig--Sneyd, modified Craig--Sneyd and
+Hundsdorfer--Verwer. They found the last three very effective. The kink of the payoff spoils the convergence of
+schemes of Crank--Nicolson type, and \citet{rannacher1984} showed that a few implicit Euler steps at the start
+restore it.
+
+\citet{zvan1998} priced American options under stochastic volatility with a penalty method.
+\citet{ikonen2009} proposed an operator splitting that follows each linear step with a cheap pointwise update. The
+linear systems therefore stay those of a European option. \citet{haentjens2015} combined this splitting with the
+four ADI schemes. Our method follows theirs, with one difference: we start every scheme with two Douglas half-steps
+at $\vartheta = 1$, while they use two backward Euler half-steps, and only for Douglas and Craig--Sneyd.
