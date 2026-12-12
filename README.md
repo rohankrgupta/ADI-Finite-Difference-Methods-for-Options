@@ -66,7 +66,7 @@ Every table and figure in the report is made by a script. Run each from the repo
 | Section | Script | Makes |
 |---|---|---|
 | 4, Validation | `python report/make_validation.py` | Tables 3 and 4 |
-| 5, Strong correlation | `python report/make_q1.py` | Table 5 and Figure 1 |
+| 5, Strong correlation | `python report/make_strong_correlation.py` | Table 5 and Figure 1 |
 | 6, Parallel implementation | `python report/make_figures.py` | Table 6 and Figures 2 and 3, from `docs/benchmarks/` |
 
 The outputs go into `report/figures/`, which `report/main.tex` reads.
