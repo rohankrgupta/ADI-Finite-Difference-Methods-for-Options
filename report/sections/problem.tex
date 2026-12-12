@@ -1,0 +1,69 @@
+% Section 2: the problem. Owner: Rohan. Included by main.tex.
+
+% ===========================================================================
+\section{Problem}\label{sec:problem}
+% ===========================================================================
+\paragraph{The Heston model.} The Heston model \citep{heston1993} gives the variance of the stock price a random
+process of its own. Under the risk-neutral measure,
+\begin{equation}\label{eq:heston}
+  dS_t = (r-q)\,S_t\,dt + \sqrt{v_t}\,S_t\,dW^1_t, \qquad
+  dv_t = \kappa(\theta - v_t)\,dt + \xi\sqrt{v_t}\,dW^2_t, \qquad
+  dW^1_t\,dW^2_t = \rho\,dt.
+\end{equation}
+Here $r$ is the interest rate and $q$ the dividend yield. $\kappa$ is the speed at which the variance $v$ returns to
+its long-run level $\theta$, and $\xi$ is the volatility of the variance. $\rho$ is the correlation between price
+moves and variance moves. Since $v$ is a variance, $\theta = 0.16$ means a long-run volatility of 40\%. For equities
+$\rho$ is usually negative, so the variance tends to rise when the price falls.
+
+\paragraph{The pricing PDE.} Let $u(s,v,\tau)$ be the value of a put with strike $K$, written in terms of the time to
+maturity $\tau = T - t$. Then
+\begin{equation}\label{eq:pde}
+  u_\tau = \Lop u := \tfrac12 s^2 v\,u_{ss} + \rho\xi s v\,u_{sv} + \tfrac12\xi^2 v\,u_{vv}
+  + (r-q)s\,u_s + \kappa(\theta-v)\,u_v - r u.
+\end{equation}
+Writing the problem in $\tau$ turns the payoff at maturity into an initial condition,
+$u(s,v,0) = g(s) = \max(K-s,0)$. Pricing then becomes a forward initial-value problem, like the heat equation. The
+mixed term $\rho\xi s v\,u_{sv}$ couples the two directions, so the problem does not split into two one-dimensional
+ones; it is also the term that ADI treats explicitly (\cref{sec:method}). The payoff has a kink at $s = K$, so the
+initial data are not smooth. This matters for the time stepping (\cref{sec:time-stepping}).
+
+\paragraph{The American put.} The holder of an American put may exercise at any time and receive $g$. Its value can
+therefore never fall below the payoff. Where $u > g$, holding is better and the PDE holds. Where $u = g$, exercising
+is better. Together this is a linear complementarity problem:
+\begin{equation}\label{eq:lcp}
+  u_\tau - \Lop u \ge 0, \qquad u - g \ge 0, \qquad (u_\tau - \Lop u)(u - g) = 0.
+\end{equation}
+For each $v$ and $\tau$, the two regions are separated by the early-exercise boundary $s^*(v,\tau)$. Below it the
+put is exercised and $u = K - s$; above it, the put is held. The boundary is not known in advance; it is part of
+the solution, so this is a free-boundary problem.
+
+\paragraph{Domain and boundary conditions.} We solve on the truncated domain $[0,\Smax]\times[0,\Vmax]$ with
+$\Smax = 8K$ and $\Vmax = 5$, as in \citet{inthout2010}. \Cref{tab:bcs} lists the condition on each edge. At $s = 0$
+the stock stays at zero, so a European put is worth the discounted strike, and an American put is exercised at once.
+At $s = \Smax$, far above the strike, the put is nearly worthless and flat in $s$. At $v = \Vmax$, at very large
+variance, the value barely changes with $v$. At $v = 0$, all second-derivative terms vanish, and \eqref{eq:pde}
+reduces to $u_\tau = (r-q)s\,u_s + \kappa\theta\,u_v - ru$. Since $\kappa\theta > 0$, the values on this edge are set
+by values at larger $v$, inside the domain. It is an outflow edge, so we impose no condition and solve the reduced
+equation on the edge itself.
+
+\begin{table}[t]
+  \centering
+  \caption{Boundary conditions on the truncated domain.}
+  \label{tab:bcs}
+  \vspace{4pt}  % a caption above a table needs the gap LaTeX leaves only below
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    Edge & Condition & Type \\
+    \midrule
+    $s = 0$ & $u = Ke^{-r\tau}$ (European), $u = K$ (American) & Dirichlet \\
+    $s = \Smax$ & $u_s = 0$ & Neumann \\
+    $v = 0$ & \eqref{eq:pde} with $v = 0$ & none needed \\
+    $v = \Vmax$ & $u_v = 0$ & Neumann \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{The Feller condition.} When $2\kappa\theta \ge \xi^2$, the variance process never reaches zero. Our
+treatment of the $v = 0$ edge does not depend on this condition; it needs only $\kappa\theta > 0$. The condition does
+hold for the American benchmark of \cref{sec:validation}, where $2\kappa\theta = 1.6$ and $\xi^2 = 0.81$.

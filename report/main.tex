@@ -77,13 +77,7 @@ contributions are written.}
 \cite{rannacher1984}; American options and operator splitting \cite{ikonen2009,haentjens2015}.}
 \input{\reportdir sections/intro_gpu}
 
-% ===========================================================================
-\section{Problem}\label{sec:problem}
-% ===========================================================================
-% TODO (Rohan)
-\todo{Rohan}{1 page}{the Heston dynamics and the pricing PDE in $\tau = T - t$, with the payoff as the initial
-condition; the American put as a linear complementarity problem and the early-exercise boundary; the domain
-$[0,\Smax]\times[0,\Vmax]$ with its four boundary conditions (table); the Feller condition.}
+\input{\reportdir sections/problem}
 
 % ===========================================================================
 \section{Numerical method}\label{sec:method}
@@ -97,7 +91,7 @@ $[0,\Smax]\times[0,\Vmax]$ with its four boundary conditions (table); the Feller
 stencil; upwinding where the cell P\'eclet number exceeds 2; the split $A = A_0 + A_1 + A_2$ and the lemma that
 $I - cA_j$ is strictly diagonally dominant, so the Thomas algorithm is stable without pivoting.}
 
-\subsection{Time stepping}
+\subsection{Time stepping}\label{sec:time-stepping}
 % TODO (Rohan)
 \todo{Rohan}{}{Douglas, Craig--Sneyd, Modified Craig--Sneyd and Hundsdorfer--Verwer (table of $\vartheta$, order in
 time, stencil applications and solves per step); the Rannacher start-up with two Douglas half-steps at
