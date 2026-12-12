@@ -8,10 +8,11 @@ Each time step of the schemes in \cref{sec:method} is a fixed sequence of passes
 every node from its neighbours: the explicit stage, the correction stage of the corrected schemes (Craig--Sneyd,
 modified Craig--Sneyd and Hundsdorfer--Verwer) and, for an American option, the Ikonen--Toivanen update. The others
 solve one tridiagonal system per grid line, along $s$ (one system for each value of $v$) or along $v$ (one for each
-value of $s$). Douglas takes three passes per step and the corrected schemes six; an American option adds the update.
-Each pass needs the complete result of the one before, so the passes run in order with a synchronization between
-them, but inside a pass the work is independent: one task per node or one system per line. Only inside a line is it
-sequential, since each step of the Thomas algorithm needs the one before. This is what ADI provides: instead of one
+value of $s$). Douglas takes three passes per step (the explicit stage and one solve in each direction) and the
+corrected schemes six; an American option adds the update. Each pass needs the complete result of the one before, so
+the passes run in order with a synchronization between them, but inside a pass the work is independent: one task
+per node or one system per line. Only inside a line is it sequential, since each step of the Thomas algorithm needs
+the one before. This is what ADI provides: instead of one
 large system that couples every node, each time step becomes many small independent systems. Both parallel ports
 split every pass across their workers and synchronize between passes.
 
@@ -19,10 +20,10 @@ We measure on three devices: an Intel Core i7-13700KF (8 performance and 8 effic
 30\,MiB of L3 cache) for the C++ port, and an NVIDIA GeForce RTX 3070 Ti (48 streaming multiprocessors, or SMs) and an
 NVIDIA A100 (108 SMs) for the CUDA port, all in double precision. The benchmark has 48 problems: the four schemes,
 European and American puts, and six grids from $101\times51$ to $3201\times1601$ nodes (along $s$ $\times$ along
-$v$), each with 50 time steps, the first split into two Rannacher half-steps. We report milliseconds per row of this
-51-row schedule, which we call the time per step, for the time loop only: setup and reading back the result are not
-timed. Each time is a median of repeated runs after a warm-up. \Cref{sec:cpu} describes the CPU port, \cref{sec:gpu}
-the GPU port and its two optimizations, and \cref{sec:results} the results.
+$v$), each with 50 time steps, the first split into two Douglas half-steps (\cref{sec:time-stepping}). We report
+milliseconds per row of this 51-row schedule, which we call the time per step, for the time loop only: setup and
+reading back the result are not timed. Each time is a median of repeated runs after a warm-up. \Cref{sec:cpu}
+describes the CPU port, \cref{sec:gpu} the GPU port and its two optimizations, and \cref{sec:results} the results.
 
 \subsection{CPU}\label{sec:cpu}
 The C++ port runs the time loop on a team of \texttt{std::jthread} workers, created once per run. Each worker owns a
@@ -81,9 +82,9 @@ is bit-identical to v1. A depth of eight was the fastest that caused no register
 With the factors precomputed, the Thomas algorithm is two first-order linear recurrences, the forward sweep and the
 back substitution,
 \begin{equation}\label{eq:thomas}
-  d_k = (r_k - a_k d_{k-1})\,p_k, \qquad x_k = d_k - c^*_k\, x_{k+1},
+  d_k = (f_k - a_k d_{k-1})\,p_k, \qquad x_k = d_k - c^*_k\, x_{k+1},
 \end{equation}
-where $r_k$ is the right-hand side, $a_k$ the lower diagonal, $p_k$ the reciprocal pivots and $c^*_k$ the modified
+where $f_k$ is the right-hand side, $a_k$ the lower diagonal, $p_k$ the reciprocal pivots and $c^*_k$ the modified
 upper diagonal. A thread runs the forward sweep over its chunk starting from zero and obtains values $z_k$. Since each
 step is affine in the one before, the true values differ from these by a multiple of the chunk's incoming value
 $d_{\mathrm{in}}$:

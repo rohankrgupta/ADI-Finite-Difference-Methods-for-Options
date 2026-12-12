@@ -11,10 +11,10 @@ enforce the American constraint after each step.
 \paragraph{Grids.} The solution changes fastest near the kink of the payoff at $s = K$ and near $v = 0$. Following
 \citet{inthout2010}, we use non-uniform grids that put more nodes there. The nodes in $s$ are
 \begin{equation}\label{eq:sgrid}
-  s_i = K + c\,\sinh(\xi_i), \qquad i = 0,\dots,m,
+  s_i = K + c\,\sinh(\zeta_i), \qquad i = 0,\dots,m,
 \end{equation}
-where the $\xi_i$ are evenly spaced on each side of $\xi = 0$ and $c = K/5$. This puts $K$ exactly on a node. The two
-sides use slightly different steps in $\xi$, so that $s_0 = 0$ and $s_m = \Smax$ exactly. The nodes in $v$ are
+where the $\zeta_i$ are evenly spaced on each side of $\zeta = 0$ and $c = K/5$. This puts $K$ exactly on a node. The
+two sides use slightly different steps in $\zeta$, so that $s_0 = 0$ and $s_m = \Smax$ exactly. The nodes in $v$ are
 \begin{equation}\label{eq:vgrid}
   v_j = d\,\sinh(\eta_j), \qquad j = 0,\dots,n,
 \end{equation}

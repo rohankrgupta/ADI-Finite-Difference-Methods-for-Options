@@ -5,8 +5,11 @@
 % ===========================================================================
 We priced American puts under the Heston model with four ADI schemes and the Ikonen--Toivanen update, in a Python
 reference and in two parallel ports.
-\todo{Ganesh}{}{one sentence on accuracy from \cref{sec:validation} once Rohan has written it; one on \cref{sec:q1}
-only if that section is written.}
+The three corrected schemes are second order in time against the semi-analytic European price, and Douglas first
+order when $\rho \ne 0$. Our American prices are within $2\times10^{-4}$ of the values of Ikonen and Toivanen,
+closer than the two published sources are to each other (\cref{sec:validation}). Under strong correlation all four
+schemes stay stable down to $\rho = -0.99$, and modified Craig--Sneyd with $\vartheta = \tfrac13$ has the smallest time
+error (\cref{sec:q1}).
 ADI is what makes the problem parallel: each time step becomes a few passes over independent nodes or lines, and only
 the tridiagonal solve along a line is sequential. On the CPU this parallelism pays off as long as the data fits in
 the L3 cache; beyond that, memory traffic sets the speed and more threads do not help. On the GPU the node passes
