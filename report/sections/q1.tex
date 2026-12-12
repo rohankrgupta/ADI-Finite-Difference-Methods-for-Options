@@ -57,14 +57,5 @@ $1.2\times10^{-2}$ for Hundsdorfer--Verwer and $4.1\times10^{-2}$ for Douglas.
   \label{fig:q1}
 \end{figure}
 
-\paragraph{Testing the bounds.} We also ran the solver below the thresholds, at $\rho = -0.9$ and $-0.99$. Below the
-diffusion bound, it blows up: for Douglas and Craig--Sneyd at $\vartheta = 0.4$ and for modified Craig--Sneyd at
-$\vartheta = 0.2$, after 320 steps the largest value on the grid exceeds $10^{47}$, while the payoff is at most 100.
-The growth starts from rounding errors, so it shows only after enough steps. Below the convection bound, it does
-not: modified Craig--Sneyd at $\vartheta = \tfrac13$ and Hundsdorfer--Verwer at $\vartheta = \tfrac12$ stay stable up
-to 320 steps at both correlations. For our problem, then, the diffusion model predicts what we observe, and the
-convection bound is safe but more cautious than needed. Overall, for strong correlation, modified Craig--Sneyd with
-$\vartheta = \tfrac13$ is the best choice in our tests: it is stable down to $\rho = -0.99$ and the most accurate in
-time. Douglas should be avoided when $|\rho|$ is large.
-
-\FloatBarrier  % keep this section's table and figure before Section 6
+Overall, for strong correlation, modified Craig--Sneyd with $\vartheta = \tfrac13$ is the best choice in our tests:
+it is stable down to $\rho = -0.99$ and the most accurate in time. Douglas should be avoided when $|\rho|$ is large.

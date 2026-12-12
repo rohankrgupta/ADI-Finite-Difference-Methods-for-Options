@@ -10,9 +10,6 @@ Part B (practice): the solver on a European put, for rho from 0 to -0.99 and dta
 each scheme's default theta_adi. The time error is the largest difference, near (S0, v0), from a 1280-step
 run of the same scheme on the same grid.
 
-Probe: the solver with theta_adi below the thresholds of Part A, to see whether the predicted
-instability appears.
-
 Writes into report/figures/:
     table_q1.tex       smallest stable theta_adi against |rho|, both models, and each scheme's default
     q1_time_error.pdf  time error against dtau for each scheme and five values of rho; full text width
@@ -210,32 +207,10 @@ def fig_time_error(errors: dict[tuple[str, float], list[float]]) -> None:
     print("wrote report/figures/q1_time_error.pdf")
 
 
-# ---- Probe ---------------------------------------------------------------------------------
-
-
-def probe() -> None:
-    """theta_adi below and at the thresholds, at strong correlation.
-
-    An unstable mode grows by a fixed factor per step, starting from roundoff (the start-up steps damp the payoff
-    kink), so it only shows after enough steps: hence up to 320 steps.
-    """
-    cases = [("douglas", 0.4), ("craig_sneyd", 0.4), ("modified_craig_sneyd", 0.2), ("modified_craig_sneyd", 1 / 3),
-             ("hundsdorfer_verwer", 0.5)]
-    print("probe: largest |U| on the grid (the payoff is at most K = 100):")
-    for rho in (-0.9, -0.99):
-        for scheme, theta in cases:
-            sizes = []
-            for N in (10, 20, 40, 80, 160, 320):
-                U = solve(params(rho), OptionSpec(K, T), GRID, N, scheme=scheme, theta_adi=theta).U
-                sizes.append(float(np.abs(U).max()) if np.isfinite(U).all() else float("inf"))
-            print(f"  rho={rho} {scheme} theta={theta:.3f}: " + " ".join(f"{s:.1e}" for s in sizes))
-
-
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     table_q1()
     fig_time_error(time_errors())
-    probe()
 
 
 if __name__ == "__main__":
