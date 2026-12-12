@@ -79,28 +79,7 @@ contributions are written.}
 
 \input{\reportdir sections/problem}
 
-% ===========================================================================
-\section{Numerical method}\label{sec:method}
-% ===========================================================================
-% TODO (Rohan)
-\todo{Rohan}{3 pages}{}
-
-\subsection{Spatial discretization}
-% TODO (Rohan)
-\todo{Rohan}{}{sinh-stretched grids with $K$ on a node; three-point weights on a non-uniform grid; the 9-point mixed
-stencil; upwinding where the cell P\'eclet number exceeds 2; the split $A = A_0 + A_1 + A_2$ and the lemma that
-$I - cA_j$ is strictly diagonally dominant, so the Thomas algorithm is stable without pivoting.}
-
-\subsection{Time stepping}\label{sec:time-stepping}
-% TODO (Rohan)
-\todo{Rohan}{}{Douglas, Craig--Sneyd, Modified Craig--Sneyd and Hundsdorfer--Verwer (table of $\vartheta$, order in
-time, stencil applications and solves per step); the Rannacher start-up with two Douglas half-steps at
-$\vartheta = 1$.}
-
-\subsection{The American constraint}
-% TODO (Rohan)
-\todo{Rohan}{}{the Ikonen--Toivanen update after each step \cite{ikonen2009,haentjens2015}; the price read-off by a
-bicubic spline.}
+\input{\reportdir sections/method}
 
 % ===========================================================================
 \section{Validation}\label{sec:validation}

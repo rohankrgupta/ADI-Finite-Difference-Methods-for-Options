@@ -1,0 +1,138 @@
+% Section 3: numerical method. Owner: Rohan. Included by main.tex.
+
+% ===========================================================================
+\section{Numerical method}\label{sec:method}
+% ===========================================================================
+We use the method of lines. We first discretize \eqref{eq:pde} in space, which gives a system of ODEs
+$U'(\tau) = A\,U(\tau)$ for the values at the grid nodes. We then step this system in time with ADI schemes and
+enforce the American constraint after each step.
+
+\subsection{Spatial discretization}\label{sec:spatial}
+\paragraph{Grids.} The solution changes fastest near the kink of the payoff at $s = K$ and near $v = 0$. Following
+\citet{inthout2010}, we use non-uniform grids that put more nodes there. The nodes in $s$ are
+\begin{equation}\label{eq:sgrid}
+  s_i = K + c\,\sinh(\xi_i), \qquad i = 0,\dots,m,
+\end{equation}
+where the $\xi_i$ are evenly spaced on each side of $\xi = 0$ and $c = K/5$. This puts $K$ exactly on a node. The two
+sides use slightly different steps in $\xi$, so that $s_0 = 0$ and $s_m = \Smax$ exactly. The nodes in $v$ are
+\begin{equation}\label{eq:vgrid}
+  v_j = d\,\sinh(\eta_j), \qquad j = 0,\dots,n,
+\end{equation}
+where the $\eta_j$ are evenly spaced and $d = \Vmax/500$, so the nodes crowd near $v = 0$. A grid has
+$(m+1)\times(n+1)$ nodes; for example, $101\times51$.
+
+\paragraph{Derivatives.} At an interior node with spacings $h_- = x_i - x_{i-1}$ and $h_+ = x_{i+1} - x_i$, we fit a
+parabola through the three nodes and differentiate it:
+\begin{align}
+  u_x &\approx -\frac{h_+}{h_-(h_-+h_+)}\,u_{i-1} + \frac{h_+-h_-}{h_-h_+}\,u_i + \frac{h_-}{h_+(h_-+h_+)}\,u_{i+1},
+  \label{eq:d1}\\
+  u_{xx} &\approx \frac{2}{h_-(h_-+h_+)}\,u_{i-1} - \frac{2}{h_-h_+}\,u_i + \frac{2}{h_+(h_-+h_+)}\,u_{i+1}.
+  \label{eq:d2}
+\end{align}
+The first formula is second order on any grid. The second has leading error $\tfrac13(h_+ - h_-)\,u_{xxx}$, so it is
+second order only when neighbouring spacings differ by $O(h^2)$. The smooth $\sinh$ map gives exactly this. For the
+mixed derivative, we apply \eqref{eq:d1} in $v$ and then in $s$. This gives a 9-point stencil. On a uniform grid only
+its four corners are nonzero, but on our grids all nine are, because the centre weight $(h_+ - h_-)/(h_-h_+)$ is no
+longer zero.
+
+\paragraph{Upwinding.} Consider a direction with diffusion $a\,u_{xx}$ and convection $b\,u_x$. The central weights
+can make an off-diagonal entry negative. On a uniform grid, this happens when the cell P\'eclet number $|b|h/a$
+exceeds 2. Wherever the central formula gives a negative off-diagonal entry, we replace the convection term by a
+first-order upwind difference, taken from the side the information comes from. On our grids, this happens in $s$
+only near $v = 0$ (below about $v = 0.1$), where the diffusion $\tfrac12 s^2 v$ almost vanishes. In $v$ it happens only
+at large $v$ (above about $v = 0.5$), where the pull $\kappa(\theta - v)$ outweighs the diffusion $\tfrac12\xi^2 v$.
+
+\paragraph{Boundaries.} At $s = 0$ the row of $A$ is zero, and the Dirichlet value is set directly in the solution. At
+$s = \Smax$ and $v = \Vmax$ we impose the Neumann condition with a mirror ghost node, $u_{m+1} = u_{m-1}$: the
+diffusion term becomes $2a\,(u_{m-1} - u_m)/h^2$, and the central convection term vanishes. At $v = 0$ we keep the
+reduced equation and approximate $\kappa\theta\,u_v$ by the two-point forward difference
+$\kappa\theta\,(u_{i,1} - u_{i,0})/h$. It uses only values from inside the domain, but it is only first order. The
+mixed term is set to zero on all four edges.
+
+\paragraph{The splitting.} We split $A = A_0 + A_1 + A_2$. $A_0$ is the mixed term. It couples both directions, and
+it is the only part that is not tridiagonal. $A_1$ holds the $s$-derivatives; it couples only nodes on a line of
+constant $v$, so it is tridiagonal along $s$. $A_2$ holds the $v$-derivatives and is tridiagonal along $v$. The
+reaction term $-ru$ is shared equally, with $-ru/2$ in each of $A_1$ and $A_2$.
+
+\paragraph{Lemma.} \emph{For every $c > 0$, the matrices $I - cA_1$ and $I - cA_2$ are strictly diagonally dominant.}
+
+\noindent\emph{Proof.} With the central or upwind weights above, every off-diagonal entry of $A_j$ is non-negative,
+and every row sums to $-r/2$ (or to $0$ in the Dirichlet row). So a row with off-diagonal entries $\ell, \mu \ge 0$ has
+diagonal $-\ell - \mu - r/2$. The same row of $I - cA_j$ has diagonal $1 + c(\ell + \mu) + cr/2$ and off-diagonal
+entries $-c\ell$ and $-c\mu$. Since $r \ge 0$, the diagonal exceeds $c(\ell + \mu)$, the sum of the absolute values of
+the off-diagonal entries. \hfill$\square$
+
+\noindent The Thomas algorithm is therefore stable on these systems without pivoting.
+
+\subsection{Time stepping}\label{sec:time-stepping}
+We write $\vartheta$ for the ADI weight, to keep $\theta$ for the long-run variance. Every scheme starts with a Douglas
+step from $U^{n-1}$ to the next time, with step $\Delta\tau$:
+\begin{equation}\label{eq:douglas}
+  Y_0 = U^{n-1} + \Delta\tau\,A\,U^{n-1}, \qquad
+  (I - \vartheta\Delta\tau A_j)\,Y_j = Y_{j-1} - \vartheta\Delta\tau A_j\,U^{n-1}, \quad j = 1, 2.
+\end{equation}
+Before the solve along $s$, the row at $s = 0$ is set to the Dirichlet value at the new time. The first stage is
+explicit and uses all of $A$, including the mixed term. The next two are implicit, one direction at a time. Each is a
+set of independent tridiagonal systems, one per grid line, and the Thomas algorithm solves them in a number of
+operations linear in the number of nodes. Douglas takes $U^n = Y_2$. Since it treats $A_0$ only explicitly, it is
+first order in time when $\rho \ne 0$, and second order when $\rho = 0$ and $\vartheta = \tfrac12$
+\citep{inthout2010}.
+
+The other three schemes add a correction stage and then repeat the two implicit stages
+\citep{craig1988,inthout2010}:
+\begin{itemize}
+  \item Craig--Sneyd: $\tilde Y_0 = Y_0 + \tfrac12\Delta\tau\,A_0(Y_2 - U^{n-1})$;
+  \item modified Craig--Sneyd: $\tilde Y_0 = Y_0 + \vartheta\Delta\tau\,A_0(Y_2 - U^{n-1})
+  + (\tfrac12 - \vartheta)\Delta\tau\,A(Y_2 - U^{n-1})$;
+  \item Hundsdorfer--Verwer: $\tilde Y_0 = Y_0 + \tfrac12\Delta\tau\,A(Y_2 - U^{n-1})$.
+\end{itemize}
+The implicit stages are then $(I - \vartheta\Delta\tau A_j)\,\tilde Y_j = \tilde Y_{j-1} - \vartheta\Delta\tau A_j W$,
+and $U^n = \tilde Y_2$. Here $W = U^{n-1}$ for the two Craig--Sneyd schemes and $W = Y_2$ for Hundsdorfer--Verwer. The
+correction makes each of them second order in time, also when $\rho \ne 0$. For Craig--Sneyd this holds only at
+$\vartheta = \tfrac12$; for the other two it holds at every $\vartheta$. \Cref{tab:schemes} lists the weight each
+scheme uses, from \citet{haentjens2015}, and its cost per step.
+
+\begin{table}[t]
+  \centering
+  \caption{The four ADI schemes: the weight we use, the order in time when $\rho \ne 0$, and the cost per step.}
+  \label{tab:schemes}
+  \vspace{4pt}  % a caption above a table needs the gap LaTeX leaves only below
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    Scheme & $\vartheta$ & Order in time & Stencil applications & Tridiagonal solves \\
+    \midrule
+    Douglas & $\tfrac12$ & 1 & 3 & 2 \\
+    Craig--Sneyd & $\tfrac12$ & 2 & 4 & 4 \\
+    Modified Craig--Sneyd & $\tfrac13$ & 2 & 6 & 4 \\
+    Hundsdorfer--Verwer & $\tfrac12 + \tfrac{\sqrt3}{6}$ & 2 & 6 & 4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Start-up.} The kink of the payoff at $s = K$ puts high-frequency components into the error, and schemes
+with $\vartheta$ near $\tfrac12$ damp these only weakly. \citet{rannacher1984} showed that a few implicit Euler steps
+at the start remove this problem. We use the ADI counterpart. In every scheme, the first full step is replaced by two
+Douglas half-steps of size $\Delta\tau/2$ with $\vartheta = 1$. For Douglas and Craig--Sneyd, these half-steps solve
+with the same matrices $I - \tfrac12\Delta\tau A_j$ as the main steps.
+
+\subsection{The American constraint}\label{sec:american}
+The complementarity problem \eqref{eq:lcp} can be written as $u_\tau = \Lop u + \lambda$, with a multiplier
+$\lambda \ge 0$ that is zero where the put is held. We follow \citet{ikonen2009}, in the ADI form of
+\citet{haentjens2015}. The multiplier starts at zero. In each step, the ADI scheme runs with $\lambda$ added to its
+explicit stage only,
+\begin{equation}\label{eq:it-predict}
+  Y_0 = U^{n-1} + \Delta\tau\,A\,U^{n-1} + \Delta\tau\,\lambda^{n-1},
+\end{equation}
+and all other stages are unchanged. The scheme's result $\bar U^n$ is then corrected node by node:
+\begin{equation}\label{eq:it-update}
+  U^n = \max\bigl(\bar U^n - \Delta\tau\,\lambda^{n-1},\, g\bigr), \qquad
+  \lambda^n = \max\bigl(0,\, \lambda^{n-1} + (g - \bar U^n)/\Delta\tau\bigr).
+\end{equation}
+This update keeps $U^n \ge g$, $\lambda^n \ge 0$ and $\lambda^n (U^n - g) = 0$ at every node, the discrete form of
+\eqref{eq:lcp}. Indeed, if $\lambda^n > 0$ then $\bar U^n - \Delta\tau\lambda^{n-1} < g$, so $U^n = g$. The update needs
+no linear solve, only one pass over the nodes. It runs after every step, the start-up included. The nodes with
+$\lambda > 0$ form the exercise region, and its edge approximates the early-exercise boundary $s^*(v,\tau)$.
+
+\paragraph{Price read-off.} Today's stock price and variance $(S_0, v_0)$ need not lie on a node. We fit a bicubic
+interpolating spline through the final values on the grid and evaluate it at $(S_0, v_0)$.
