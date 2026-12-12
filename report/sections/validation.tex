@@ -1,0 +1,66 @@
+% Section 4: validation. Owner: Rohan. Included by main.tex.
+% The tables come from report/make_validation.py; do not type their numbers by hand.
+
+% ===========================================================================
+\section{Validation}\label{sec:validation}
+% ===========================================================================
+We check the solver in two ways: against European prices whose exact value we know, so that we can measure the
+error and its order; and against published American prices.
+
+\paragraph{Black--Scholes.} With $\xi = 0$ and $v_0 = \theta$, the variance stays at $\theta$, and \eqref{eq:pde}
+reduces to the Black--Scholes equation with volatility $\sqrt\theta$. We put $\theta$ on a grid node and refine the
+grid in $s$ and the number of steps together, with 51, 101 and 201 nodes and 25, 50 and 100 steps. The error at
+$s = K$ is then $1.9\times10^{-2}$, $4.8\times10^{-3}$ and $1.2\times10^{-3}$: each refinement cuts it by a factor
+of 4.0, so the method is second order. The same case shows why we need the start-up (\cref{sec:time-stepping}). With
+$T = 0.25$ and 10 steps, without the start-up the error in the second derivative $u_{ss}$ near the strike is about
+11 times the size of $u_{ss}$ itself. With the start-up, it falls to 3\% of $u_{ss}$.
+
+\paragraph{Heston, European.} For the full model we take $K = 100$, $T = 1$, $r = 0.025$, $q = 0$, $\kappa = 1.5$,
+$\theta = 0.04$, $\xi = 0.3$ and strong correlation, $\rho = -0.9$. The reference is the semi-analytic price, computed
+from the characteristic function of the log price \citep{heston1993} in the form of \citet{albrecher2007}, which
+avoids a branch-cut error of the complex logarithm. The reference is accurate to about $10^{-9}$, and at $S_0 = K$,
+$v_0 = 0.04$ the price is 6.4259. The left half of \cref{tab:european} refines space and time together, with $N = m$
+steps. All four schemes converge at second order: the error falls by a factor of about 4 with each refinement, to
+between $1.3\times10^{-3}$ and $1.8\times10^{-3}$ on the $201\times101$ grid. Douglas is no exception here, because
+on these grids the space error dominates. The right half isolates the time error. On a fixed $61\times31$ grid, we
+compare runs with 20, 40 and 80 steps against a run with 640 steps, taking the largest difference over the grid.
+Douglas is now first order, as expected when $\rho \ne 0$, and the other three schemes are second order. The two
+Craig--Sneyd schemes have the smallest time error. Hundsdorfer--Verwer's is about 20\% larger, and Douglas's is 2 to
+7 times larger.
+
+\begin{table}[b]
+  \centering
+  \caption{European put with $\rho = -0.9$, in units of $10^{-3}$. Left: the error at $S_0 = K$, $v_0 = 0.04$ against
+  the semi-analytic price, with the grid and the number of steps $N$ refined together. Right: the time error alone,
+  the largest difference over a fixed grid from a run with 640 steps. Order: observed from the last two columns.}
+  \label{tab:european}
+  \vspace{4pt}  % a caption above a table needs the gap LaTeX leaves only below
+  \small
+  \input{\reportdir figures/table_european}
+\end{table}
+
+\paragraph{Heston, American.} There is no closed form, so we use the standard benchmark: $K = 10$, $T = 0.25$,
+$r = 0.1$, $q = 0$, $\kappa = 5$, $\theta = 0.16$, $\xi = 0.9$, $\rho = 0.1$. It gives ten prices, at
+$S_0 = 8, 9, 10, 11, 12$ and $v_0 = 0.0625$ and $0.25$. They are tabulated by \citet{ikonen2009} and by
+\citet{zvan1998}, and collected by \citet{haentjens2015}. Both sources are themselves numerical and differ by up to
+$3\times10^{-4}$; for example, 0.5199 against 0.5202 at $S_0 = 10$, $v_0 = 0.0625$. Agreement can therefore only be
+expected to about that level. \Cref{tab:american} gives our largest error over the ten points against each source,
+on three grids with 25, 50 and 100 steps. Against Ikonen and Toivanen, the error falls from about $3\times10^{-3}$ to
+under $2\times10^{-4}$. On the finest grid this is below the gap between the two sources. Against Zvan et al., it
+stops falling at about $3.4\times10^{-4}$, the size of that gap: our prices are closer to those of Ikonen and
+Toivanen. The scheme matters little here: in every column, the four schemes differ by less than $10^{-4}$.
+
+Early exercise matters in this benchmark. The American price is up to 0.161 above the European one (at $S_0 = 8$,
+$v_0 = 0.0625$), and at that point it equals the payoff, 2.0000, as in both sources.
+
+\begin{table}[t]
+  \centering
+  \caption{American put benchmark, in units of $10^{-4}$: the largest error over the ten published prices, against
+  each source, with 25, 50 and 100 steps on the three grids.}
+  \label{tab:american}
+  \vspace{4pt}  % a caption above a table needs the gap LaTeX leaves only below
+  \small
+  \input{\reportdir figures/table_american}
+\end{table}
+
+\FloatBarrier  % keep this section's tables before Section 5
