@@ -1,0 +1,70 @@
+% Section 5: strong correlation (Q1). Owner: Rohan. Included by main.tex.
+% The table and the figure come from report/make_q1.py; do not type their numbers by hand.
+
+% ===========================================================================
+\section{Strong correlation}\label{sec:q1}
+% ===========================================================================
+For equities $\rho$ can be strongly negative. The mixed term $\rho\xi s v\,u_{sv}$ is the only term that ADI treats
+explicitly, and its weight grows with $|\rho|$. We ask two questions. Does the stability of the schemes depend on
+$\rho$? And how does their accuracy change as $\rho$ approaches $-1$?
+
+\paragraph{Stability in theory.} As in the stability analysis of these schemes \citep{inthout2010}, we apply one step
+to the scalar model problem $U' = (\lambda_0 + \lambda_1 + \lambda_2)\,U$, writing $z_j = \Delta\tau\,\lambda_j$. A step
+multiplies $U$ by an amplification factor $R(z_0, z_1, z_2)$, and the scheme is stable if $|R| \le 1$. We use two
+models. In the diffusion model, $z_1$ and $z_2$ are real and non-positive, and the mixed term satisfies
+$|z_0| \le 2|\rho|\sqrt{z_1 z_2}$. In the convection-diffusion model, $z_1$ and $z_2$ may also have imaginary parts, so
+they can lie anywhere in the left half-plane. For each scheme and each $|\rho|$, we sample these sets densely, with
+$|z_j|$ up to $10^4$. We then find by bisection the smallest $\vartheta$ for which $|R| \le 1$ at every sample. Since
+the check runs on samples, the true threshold can only be higher. \Cref{tab:q1} gives the result.
+\begin{itemize}
+  \item Douglas and Craig--Sneyd need $\vartheta \ge \tfrac12$ in both models, whatever $\rho$ is. Their default,
+  $\tfrac12$, is stable for every $\rho$.
+  \item For modified Craig--Sneyd, the threshold grows with $|\rho|$. In the diffusion model it rises from
+  $\tfrac14$ at $\rho = 0$ to $\tfrac13$ at $|\rho| = 1$, so its default of $\tfrac13$ is the smallest weight that is
+  stable for every $\rho$. With convection, the threshold rises further, to 0.36 at $|\rho| = 0.99$ and 0.40 at
+  $|\rho| = 1$, above the default.
+  \item Hundsdorfer--Verwer needs only 0.25 to 0.29 in the diffusion model, but 0.79 with convection, for every
+  $\rho$. This is why its default is $\tfrac12 + \tfrac{\sqrt3}{6} \approx 0.789$.
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{The smallest stable $\vartheta$ for each scheme, from the amplification factor of one step, in the
+  diffusion and the convection-diffusion models.}
+  \label{tab:q1}
+  \vspace{4pt}  % a caption above a table needs the gap LaTeX leaves only below
+  \small
+  \input{\reportdir figures/table_q1}
+\end{table}
+
+\paragraph{Accuracy in practice.} We run the solver on the European put of \cref{sec:validation} at five
+correlations from 0 to $-0.99$. Each scheme uses its default weight, on a $101\times51$ grid, with $\Delta\tau$ from
+$\tfrac12$ to $\tfrac1{160}$. The time error is the largest difference near $(S_0, v_0)$, over $50 \le s \le 150$ and
+$v \le 1$, from a run with 1280 steps of the same scheme. \Cref{fig:q1} shows the result. All four schemes stay
+stable at every $\rho$, including modified Craig--Sneyd at $\rho = -0.99$, where the convection bound is not met. But
+accuracy degrades as $|\rho|$ grows. At $\Delta\tau = \tfrac1{40}$, going from $\rho = 0$ to $\rho = -0.99$ makes the
+time error 51 times larger for Douglas, 8.6 times for Craig--Sneyd, 8.2 times for Hundsdorfer--Verwer and 4.6 times
+for modified Craig--Sneyd. Douglas also loses an order: for $\rho \ne 0$ its error follows slope 1, while the other
+three keep slope 2 at every $\rho$. At $\rho = -0.99$, modified Craig--Sneyd has the smallest time error: at
+$\Delta\tau = \tfrac1{40}$ it is $4.5\times10^{-3}$, against $7.0\times10^{-3}$ for Craig--Sneyd,
+$1.2\times10^{-2}$ for Hundsdorfer--Verwer and $4.1\times10^{-2}$ for Douglas.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{q1_time_error}
+  \caption{Time error against $\Delta\tau$ for each scheme at five correlations: European put of
+  \cref{sec:validation}, $101\times51$ grid, default $\vartheta$. Dotted: slope 1. Dashed: slope 2.}
+  \label{fig:q1}
+\end{figure}
+
+\paragraph{Testing the bounds.} We also ran the solver below the thresholds, at $\rho = -0.9$ and $-0.99$. Below the
+diffusion bound, it blows up: for Douglas and Craig--Sneyd at $\vartheta = 0.4$ and for modified Craig--Sneyd at
+$\vartheta = 0.2$, after 320 steps the largest value on the grid exceeds $10^{47}$, while the payoff is at most 100.
+The growth starts from rounding errors, so it shows only after enough steps. Below the convection bound, it does
+not: modified Craig--Sneyd at $\vartheta = \tfrac13$ and Hundsdorfer--Verwer at $\vartheta = \tfrac12$ stay stable up
+to 320 steps at both correlations. For our problem, then, the diffusion model predicts what we observe, and the
+convection bound is safe but more cautious than needed. Overall, for strong correlation, modified Craig--Sneyd with
+$\vartheta = \tfrac13$ is the best choice in our tests: it is stable down to $\rho = -0.99$ and the most accurate in
+time. Douglas should be avoided when $|\rho|$ is large.
+
+\FloatBarrier  % keep this section's table and figure before Section 6
